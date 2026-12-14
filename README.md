@@ -113,9 +113,3 @@ pytest -q
 ```
 The tests run the whole graph and the web API on the sample emails with a scripted fake model. They cover PDF reading, image OCR, scanned-PDF OCR, priority sorting, removal of made-up quotes and deadlines, one draft per thread, empty recipients when unsure, and no drafts for marketing.
 
-## Notes & limits
-
-- If your provider rejects `response_format=json_object`, set `LLM_JSON_MODE=false`. The output is still checked against a schema and retried if invalid.
-- Some Office 365 tenants turn off password IMAP and require OAuth2. In that case, export the messages as `.eml` files and use `--eml-dir`, or add OAuth to `email_client._connect`.
-- OCR quality depends on the image. Blurry photos produce garbled text, and the summary will say so.
-- Always read a draft before sending it.
