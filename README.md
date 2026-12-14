@@ -95,10 +95,6 @@ python -m email_agent serve --reload
 ```
 Open http://127.0.0.1:8000. In VS Code you can also use the **Web app** entry in Run and Debug.
 
-- **Sample inbox** runs the agent on 9 built-in emails. If `LLM_API_KEY` is set on the server, visitors don't need their own key for this (controlled by `SERVER_KEY_MODES`).
-- **My Gmail** asks for a Gmail address, an App Password and a Groq key. They are kept in memory for that run only, never written to disk, and the mailbox password is wiped as soon as the run ends.
-- While it runs you see the 7 graph steps and live progress. Then you get the sorted inbox, the short overview, every reply draft (copy, download as `.eml`, or open in your mail app), a downloadable digest, and **Ask your inbox** for questions answered from your emails.
-
 API docs (automatic, from FastAPI): http://127.0.0.1:8000/api/docs
 
 | Endpoint | What it does |
@@ -109,33 +105,6 @@ API docs (automatic, from FastAPI): http://127.0.0.1:8000/api/docs
 | `GET /api/jobs/{id}/digest.md` | Download the digest |
 | `GET /api/jobs/{id}/drafts/{rank}.eml` | Download one reply draft |
 | `POST /api/jobs/{id}/ask` | Ask a question about the emails from that run |
-
-## Deploy for free (Render)
-
-Render's free web service runs this Docker image at no cost. It sleeps after 15 minutes without visitors, and the first visit after that takes about a minute to wake up.
-
-1. Push this project to a GitHub repository (see below). Never commit `.env`; it's already in `.gitignore`.
-2. Sign in at https://render.com with GitHub, choose **New → Blueprint**, and pick your repository. Render reads `render.yaml` and builds the `Dockerfile`.
-3. When asked for environment variables:
-   - `LLM_API_KEY`: your Groq key, so visitors can try the sample inbox without their own key. Leave it empty if every visitor should bring a key.
-   - `GITHUB_URL`: your repository link, shown in the page header.
-4. Click **Apply**. After the build you get a URL like `https://sorted-email-agent.onrender.com`.
-
-The container uses `EMBEDDING_BACKEND=tfidf` (no model download, fits the free tier's 512 MB of memory) and installs Tesseract, so photo OCR works in the deployed app.
-
-**Privacy note for a public link:** people who use *My Gmail* on your site send their App Password to your server for the run. Tell visitors to try the sample inbox, or to use an App Password they delete afterwards.
-
-## Put it on GitHub
-
-```bash
-git init
-git add .
-git commit -m "Sorted: email triage agent with LangGraph, RAG and a web UI"
-git branch -M main
-git remote add origin https://github.com/<your-username>/sorted-email-agent.git
-git push -u origin main
-```
-Create the empty repository on github.com first (no README, no .gitignore). Check `git status` before committing: `.env` must not be listed.
 
 ## Tests (offline, no API key)
 
