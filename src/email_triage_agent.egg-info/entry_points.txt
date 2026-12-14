@@ -1,0 +1,2 @@
+[console_scripts]
+email-agent = email_agent.main:main

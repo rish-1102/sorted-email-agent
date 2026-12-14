@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: email-triage-agent
+Version: 0.1.0
+Summary: LangGraph + RAG email triage agent powered by openai/gpt-oss-120b
+Requires-Python: >=3.10

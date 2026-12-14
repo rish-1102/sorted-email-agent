@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "email-triage-agent"
+version = "0.1.0"
+description = "LangGraph + RAG email triage agent powered by openai/gpt-oss-120b"
+requires-python = ">=3.10"
+
+[project.scripts]
+email-agent = "email_agent.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

@@ -1,0 +1,22 @@
+# LangChain/LangGraph pinned to versions that use "orjson".
+# Newer releases switched to the new "meteorjson" DLL, which Windows Smart App Control may block.
+langgraph==1.2.24
+langgraph-checkpoint==4.3.2
+langgraph-prebuilt==1.1.3
+langgraph-sdk==0.4.15
+langchain-core==1.8.4
+langchain-openai==1.8.5
+langsmith==0.16.0
+langchain-text-splitters>=1.0
+pydantic>=2.7
+python-dotenv>=1.0
+numpy>=1.26
+fastembed>=0.4
+pymupdf>=1.24
+python-docx>=1.1
+pytesseract>=0.3.10
+pillow>=10.0
+pytest>=8.0
+fastapi>=0.110
+uvicorn[standard]>=0.29
+httpx>=0.27

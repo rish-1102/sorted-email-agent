@@ -1,0 +1,20 @@
+# Render Blueprint: New > Blueprint > pick this repo. Free web service, built from the Dockerfile.
+services:
+  - type: web
+    name: sorted-email-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_API_KEY        # optional: lets visitors try the sample inbox without their own key
+        sync: false
+      - key: SERVER_KEY_MODES   # where the server key may be used: "demo" or "demo,gmail"
+        value: demo
+      - key: PUBLIC_MAX_EMAILS
+        value: "50"
+      - key: GITHUB_URL         # shown as "Source on GitHub" in the header
+        sync: false

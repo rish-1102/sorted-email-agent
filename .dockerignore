@@ -1,0 +1,8 @@
+.env
+.venv
+output
+models_cache
+__pycache__
+*.pyc
+.pytest_cache
+.git

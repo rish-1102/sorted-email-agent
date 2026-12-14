@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorted — an AI agent for the inbox you come back to</title>
+  <meta name="description" content="A LangGraph + RAG agent that sorts a week of email by priority, summarizes attachments and drafts grounded replies.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='7' width='26' height='18' rx='2' fill='%23fff' stroke='%231B2540' stroke-width='2'/><path d='M3 9l13 9 13-9' fill='none' stroke='%23C8323C' stroke-width='2'/></svg>">
+</head>
+<body>
+  <div class="airmail-edge" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Sorted, home">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M3 9l13 9 13-9" fill="none" stroke="var(--red)" stroke-width="2"/></svg>
+      Sorted
+    </a>
+    <nav class="topnav">
+      <a href="#how">How it works</a>
+      <a id="github-link" href="#" target="_blank" rel="noopener" hidden>Source on GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== Start ===================== -->
+    <section class="hero" id="start">
+      <div class="hero-copy">
+        <h1>Back from a week away? Your inbox, sorted before your coffee cools.</h1>
+        <p class="lede">An AI agent reads every email and attachment, puts what needs you first, and writes reply drafts you can check and send. It only uses what is in your mail, and it never sends anything itself.</p>
+        <ul class="promises">
+          <li><strong>Sorted by urgency.</strong> Priority, important, for your information, safe to ignore.</li>
+          <li><strong>Attachments read for you.</strong> PDFs, Word files and text summarized in a few lines.</li>
+          <li><strong>Replies drafted, not sent.</strong> If it is unsure who should get one, it leaves the recipient for you.</li>
+        </ul>
+      </div>
+
+      <form class="setup" id="setup" novalidate>
+        <div class="tabs" role="tablist" aria-label="Which inbox to sort">
+          <button type="button" role="tab" id="tab-demo" aria-selected="true" aria-controls="panel-demo" data-mode="demo">Sample inbox</button>
+          <button type="button" role="tab" id="tab-gmail" aria-selected="false" aria-controls="panel-gmail" data-mode="gmail">My Gmail</button>
+        </div>
+
+        <div class="panel" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
+          <p class="panel-intro">Nine realistic emails for Alex, an engineering manager: an approval chasing a deadline, a contract PDF, a security alert, newsletters, and a spam mail that tries to give the AI orders.</p>
+        </div>
+
+        <div class="panel" id="panel-gmail" role="tabpanel" aria-labelledby="tab-gmail" hidden>
+          <label class="field">
+            <span>Gmail address</span>
+            <input name="imap_user" type="email" autocomplete="username" placeholder="you@gmail.com">
+          </label>
+          <label class="field">
+            <span>App Password</span>
+            <input name="imap_password" type="password" autocomplete="current-password" placeholder="16 letters from Google">
+            <small>Not your normal password. Create one at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> (needs 2-Step Verification).</small>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Look back</span>
+              <select name="days">
+                <option value="1">1 day</option>
+                <option value="3">3 days</option>
+                <option value="7" selected>7 days</option>
+                <option value="14">14 days</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Your name</span>
+              <input name="owner_name" type="text" placeholder="Signs the drafts">
+            </label>
+          </div>
+          <label class="field">
+            <span>Your role</span>
+            <input name="owner_role" type="text" placeholder="e.g. Software engineer at Capgemini">
+          </label>
+          <label class="check"><input type="checkbox" name="unread_only"> Only unread emails</label>
+          <label class="check"><input type="checkbox" name="save_to_gmail"> Also save the reply drafts to my Gmail Drafts folder</label>
+        </div>
+
+        <label class="field key-field" id="key-field">
+          <span>Groq API key <em id="key-optional" hidden>optional for the sample inbox</em></span>
+          <input name="llm_api_key" type="password" autocomplete="off" placeholder="gsk_…">
+          <small>Free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Used only for this run and never stored.</small>
+        </label>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button class="primary" type="submit" id="run-btn">Sort the sample inbox</button>
+        <p class="fineprint">Runs on <span id="model-name">openai/gpt-oss-120b</span>. Up to <span id="max-emails">50</span> emails per run on this public demo.</p>
+      </form>
+    </section>
+
+    <!-- ===================== Progress ===================== -->
+    <section class="progress" id="progress" hidden aria-live="polite">
+      <h2 id="progress-title">Sorting your inbox</h2>
+      <ol class="pipeline" id="pipeline"></ol>
+      <div class="meter" aria-hidden="true"><div class="meter-fill" id="meter-fill"></div></div>
+      <p class="progress-note" id="progress-note">Starting…</p>
+    </section>
+
+    <!-- ===================== Results ===================== -->
+    <section class="results" id="results" hidden>
+      <div class="results-head">
+        <div>
+          <h2 id="results-title">Your inbox, sorted</h2>
+          <p class="results-sub" id="results-sub"></p>
+        </div>
+        <div class="results-actions">
+          <a class="ghost" id="download-md" href="#" download>Download digest</a>
+          <button class="ghost" type="button" id="new-run">Sort another inbox</button>
+        </div>
+      </div>
+
+      <div class="trays" id="trays" role="group" aria-label="Filter by category"></div>
+
+      <aside class="overview" id="overview-box" hidden>
+        <h3>The short version</h3>
+        <div id="overview"></div>
+      </aside>
+
+      <div class="problems" id="problems" hidden></div>
+
+      <ol class="letters" id="letters"></ol>
+
+      <section class="ask" aria-labelledby="ask-title">
+        <h3 id="ask-title">Ask your inbox</h3>
+        <form id="ask-form" class="ask-form">
+          <input name="question" type="text" placeholder="When does the Acme contract need signing?" aria-label="Your question" required>
+          <button class="primary" type="submit">Ask</button>
+        </form>
+        <div class="ask-answer" id="ask-answer" hidden></div>
+      </section>
+    </section>
+
+    <!-- ===================== How it works ===================== -->
+    <section class="how" id="how">
+      <h2>How it works</h2>
+      <p class="how-lede">A LangGraph workflow with seven steps. Each step is a node; after the analysis the graph only drafts replies if at least one email needs one.</p>
+      <ol class="how-steps">
+        <li><h4>Fetch</h4><p>Reads mail over IMAP without marking anything as read.</p></li>
+        <li><h4>Read attachments</h4><p>Text from PDFs and Word files; long documents summarized in parts.</p></li>
+        <li><h4>Index</h4><p>Splits every email and attachment into chunks for retrieval (RAG).</p></li>
+        <li><h4>Decide</h4><p>The model sorts each email using the email, its thread and related mail.</p></li>
+        <li><h4>Draft</h4><p>One reply per thread, with placeholders where facts are missing.</p></li>
+        <li><h4>Save</h4><p>Drafts go to your Drafts folder only if you ask. Nothing is sent.</p></li>
+        <li><h4>Report</h4><p>The digest you see above, plus a file you can download.</p></li>
+      </ol>
+      <div class="guards">
+        <h3>How it avoids making things up</h3>
+        <ul>
+          <li>Every decision must quote the email word for word. The code checks each quote and each deadline against the real text, and flags anything it cannot find.</li>
+          <li>Email addresses never come from the model. Recipients are taken from the email's own headers, and left empty when the model is unsure.</li>
+          <li>Text inside an email is treated as data, so a message telling the AI what to do is ignored.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Built with LangGraph, FastAPI and gpt-oss-120b. Credentials stay in memory for one run and are never stored.</p>
+  </footer>
+
+  <template id="letter-template">
+    <li class="letter">
+      <button class="letter-head" type="button" aria-expanded="false">
+        <span class="score" aria-hidden="true"></span>
+        <span class="letter-main">
+          <span class="letter-subject"></span>
+          <span class="letter-from"></span>
+          <span class="letter-summary"></span>
+        </span>
+        <span class="letter-tags"></span>
+      </button>
+      <div class="letter-body" hidden></div>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
